@@ -46,6 +46,31 @@ class H(SimpleHTTPRequestHandler):
             # 404 (l'origin n'a pas le fichier) ou origin éteint/injoignable : dans les deux cas on abandonne
             return None, None
         return contenu, tag
+    
+    def revalidate_with_origin(self, nom, tag):
+        
+        # Demande à l'origin si notre version est à jour (GET conditionnel)
+        # Renvoie (statut, contenu, nouveau_tag) :
+        #   FRESH       -> 304, notre copie est bonne
+        #   UPDATED     -> 200, nouvelle version
+        #   GONE        -> 404, le fichier n'existe plus
+        #   UNREACHABLE -> origin éteint / erreur
+        
+        req = urllib.request.Request(
+            f"{ORIGIN_URL}/{quote(nom)}",
+            headers={"If-None-Match": f'"{tag}"'},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as rep:
+                return "UPDATED", rep.read(), rep.headers.get("ETag", "").strip('"')
+        except urllib.error.HTTPError as e:   # AVANT URLError (HTTPError en hérite)
+            if e.code == 304:
+                return "FRESH", None, None
+            if e.code == 404:
+                return "GONE", None, None
+            return "UNREACHABLE", None, None
+        except (urllib.error.URLError, OSError):
+            return "UNREACHABLE", None, None
 
     def serve_origin(self):
         """
@@ -62,6 +87,14 @@ class H(SimpleHTTPRequestHandler):
             contenu = f.read()
 
         tag = hashlib.sha256(contenu).hexdigest()
+        # Validation : si le demandeur a déjà cette version -> 304 sans corps
+        tag_client = self.headers.get("If-None-Match", "").strip().strip('"')
+        if tag_client == tag:
+            self.send_response(304)
+            self.send_header("ETag", f'"{tag}"')
+            self.end_headers()
+            return
+        
         type_mime = mimetypes.guess_type(chemin)[0] or "application/octet-stream"
 
         self.send_response(200)
@@ -104,7 +137,6 @@ class H(SimpleHTTPRequestHandler):
             if nom == "" or "/" in nom:
                 return self.send_error(404)
 
-            etat = "HIT" # On suppose qu'on l'a déjà
             contenu = cache.get(nom)
 
             if contenu is None: # Si on ne l'a pas --> MISS
@@ -114,6 +146,20 @@ class H(SimpleHTTPRequestHandler):
                     return self.send_error(404)
                 # Rangé dans le cache pour la prochaine fois
                 cache.add(nom, len(contenu), tag, contenu)
+
+            else: # En cache : on vérifie auprès de l'origin que c'est la bonne version
+                statut, nouveau, nouveau_tag = self.revalidate_with_origin(nom, cache.get_tag(nom))
+                if statut == "FRESH":       # 304 : notre copie est à jour
+                    etat = "HIT"
+                elif statut == "UPDATED":   # 200 : nouvelle version, on remplace
+                    etat = "UPDATED"
+                    contenu = nouveau
+                    cache.add(nom, len(contenu), nouveau_tag, contenu)
+                elif statut == "GONE":      # 404 : supprimé sur l'origin
+                    cache.remove(nom)
+                    return self.send_error(404)
+                else:                       # origin injoignable : on sert l'ancienne copie
+                    etat = "STALE"
 
             # On renvoie le contenu au client, avec un header qui dit HIT ou MISS
             type_mime = mimetypes.guess_type(nom)[0] or "application/octet-stream" # Trouve le type tout seul
