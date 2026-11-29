@@ -1,6 +1,6 @@
 # CDN
 
->>> -------- Tester le travail de Marion --------
+## -------- Tester le travail de Marion, bidouille Alice bug --------
 >> Première installation, copie de départ du cache
 mkdir C:\cache
 Copy-Item -Recurse ..\cache\s1\* C:\cache\
@@ -25,7 +25,7 @@ Remove-Item -Recurse C:\cache
 
 
 
->>> -------- Pour partie Origin : ----------
+## -------- Pour partie Origin : ----------
 **---> Modifications :**
 Avant, main.py ne savait qu'être un surrogate : servir ce qu'il a dans son cache ou renvoyer l'image 404.
 
@@ -84,8 +84,7 @@ curl.exe  -i http://localhost:8000/testss.txt
 
 
 
-
->>> -------- Pour partie Read-through (surrogate qui va chercher chez l'origin) : ----------
+## -------- Pour partie Read-through (surrogate qui va chercher chez l'origin) : ----------
 
 
 **--> Ajout dans main.py**
@@ -152,3 +151,74 @@ python main.py
 4. Nettoyer à la fin :
 Remove-Item -Recurse C:\cache
 + stop les serveurs ctrl + c terminaux
+
+
+
+
+
+## --------------------- PARTIE MISE A JOUR DE CONTENU ----------------
+Simule le producteur de contenu, seul l'origin accepte ces requêtes (un surrogate répond 405)
+
+Liste des "Action - Commande - Réponses"
+- Ajouter - `curl.exe -i -X PUT --data-binary "@fichier" http://localhost:8000/nom` - 201 + ETag, 409 si le nom existe déjà 
+- Mettre à jour - `curl.exe -i -X POST --data-binary "@fichier" http://localhost:8000/nom` - 200 + ETag, 404 si le nom n'existe pas 
+
+Le fichier est écrit dans `surrogate/files/origin/` (todo check ensuite si on garde ça)
+L'ETag (sha256) change dès que le contenu change
+Limite actuelle et todo, le surrogate ne vérifie pas encore son tag, il peut servir une ancienne version pour l'instant
+
+
+**Notes : liste statut HTTP standards**
+- **200 OK** - Succès générique
+**201 Created	**- Définition : « la requête a abouti et une nouvelle ressource a été créée », le code prévu pour un ajout
+- **400 Bad Request** - Requête mal formée (nom vide, sous-dossier, chemin qui sort du dossier), défaut côté client
+- **404 Not Found** - La ressource visée n'existe pas, on ne peut pas mettre à jour ce qui n'existe pas
+- **405 Method Not Allowed** - Le serveur connaît la méthode (PUT/POST) mais ne l'autorise pas sur cette ressource (nous surrogate). Check Header allow (pas envoyé)
+- **409 Conflict** - « La requête entre en conflit avec l'état actuel de la ressource » : ajouter un nom déjà pris est un conflit d'état
+
+**Remarque :** Ici, on sépare le créer ou replacer du PUT et le traiter/créer du POST, en faisant juste PUT = ajout seul et POST = màj
+
+**----> Tester**
+Dans 2 terminaux séparés depuis surrogate/code : 
+
+*Lancer Origin :* 
+```
+$env:TYPE = "origin"                                         
+$env:PORT = "8000"
+$env:FILES_DIR = "..\files\origin"        
+python main.py
+```
+
+*Lancer surrogate (pas nécessiare pour màj Origin, mais l'est pour tester le 405, demander un PUT au surrogate):*
+```
+Remove-Item -Recurse C:\cache
+mkdir C:\cache
+Copy-Item -Recurse ..\cache\s1\* C:\cache\
+python main.py
+```
+
+
+
+1. Par exemple, créer 2 fichiers textes (depuis terminal test dans surrogate/code par exemple)
+Set-Content v1.txt "version 1"
+Set-Content v2.txt "version 2 modifiee"
+
+2. L'ajouter (PUT) dans l'Origin --> attente d'un 201 + Etag
+curl.exe -i -X PUT --data-binary "@v1.txt" http://localhost:8000/nouveau_test.txt
+
+3. Ajouter (PUT) le deuxième avec le même nom que le premier --> Attente d'un "409 Ce nom existe deja : changer de nom, ou utiliser POST pour mettre a jour"
+curl.exe -i -X PUT --data-binary "@v2.txt" http://localhost:8000/nouveau_test.txt
+curl.exe http://localhost:8000/nouveau_test.txt --> Sera toujours "version 1", donc le contenu du premier document
+
+4. Mise à jour du contenu (POST) : on att un 200 et un Etag différent
+curl.exe -i -X POST --data-binary "@v2.txt" http://localhost:8000/nouveau_test.txt       --> ok, rien de particulier en sortie, màj
+curl.exe http://localhost:8000/nouveau_test.txt            --> "version 2 modifiee", 200 OK avec le bon nouveau fichier 2
+
+5. Test de la mise à jour (POST) avec un nom qui n'existe pas --> erreur 404
+curl.exe -s -o NUL -w "%{http_code}`n" -X POST --data-binary "@v1.txt" http://localhost:8000/inconnu.txt 
+
+6. Protections contre sous-dossier (error 400) et mauvais rôle (surrogate refuse PUt, 405)
+curl.exe -s -o NUL -w "%{http_code}`n" -X PUT --data-binary "@v1.txt" http://localhost:8000/a/b.txt
+curl.exe -s -o NUL -w "%{http_code}`n" -X PUT --data-binary "@v1.txt" http://localhost/x.txt
+
+7. Supprimer les fichiers générés en test si push après, ou pour rejouer les tests
