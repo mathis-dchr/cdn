@@ -23,3 +23,29 @@ interface eth4
  ip address 10.30.3.1/24
 exit
 !
+router bgp 1030
+ bgp router-id 10.255.10.30
+ no bgp default ipv4-unicast
+ neighbor 10.20.1.1 remote-as 1020
+ neighbor 10.20.1.1 description r2-ca
+ neighbor 10.30.3.2 remote-as 1040
+ neighbor 10.30.3.2 description cdn-ca
+ !
+ address-family ipv4 unicast
+  network 10.30.1.0/24
+  network 10.30.2.0/24
+  neighbor 10.20.1.1 activate
+  neighbor 10.20.1.1 route-map RM-IN in
+  neighbor 10.20.1.1 route-map RM-OUT out
+  neighbor 10.30.3.2 activate
+  neighbor 10.30.3.2 route-map RM-IN in
+  neighbor 10.30.3.2 route-map RM-OUT out
+ exit-address-family
+exit
+!
+route-map RM-IN permit 10
+exit
+!
+route-map RM-OUT permit 10
+exit
+!

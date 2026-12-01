@@ -23,3 +23,37 @@ interface eth4
  ip address 20.20.3.1/24
 exit
 !
+router bgp 2020
+ bgp router-id 10.255.20.20
+ no bgp default ipv4-unicast
+ neighbor 10.20.3.2 remote-as 1020
+ neighbor 10.20.3.2 description r2-ca
+ neighbor 20.10.1.1 remote-as 1010
+ neighbor 20.10.1.1 description r1
+ neighbor 20.20.1.2 remote-as 2040
+ neighbor 20.20.1.2 description cdn-fr
+ neighbor 20.20.3.2 remote-as 3020
+ neighbor 20.20.3.2 description r2-jp
+ !
+ address-family ipv4 unicast
+  neighbor 10.20.3.2 activate
+  neighbor 10.20.3.2 route-map RM-IN in
+  neighbor 10.20.3.2 route-map RM-OUT out
+  neighbor 20.10.1.1 activate
+  neighbor 20.10.1.1 route-map RM-IN in
+  neighbor 20.10.1.1 route-map RM-OUT out
+  neighbor 20.20.1.2 activate
+  neighbor 20.20.1.2 route-map RM-IN in
+  neighbor 20.20.1.2 route-map RM-OUT out
+  neighbor 20.20.3.2 activate
+  neighbor 20.20.3.2 route-map RM-IN in
+  neighbor 20.20.3.2 route-map RM-OUT out
+ exit-address-family
+exit
+!
+route-map RM-IN permit 10
+exit
+!
+route-map RM-OUT permit 10
+exit
+!

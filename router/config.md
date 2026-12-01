@@ -29,7 +29,7 @@ r1(config)# route-map RM-OUT permit 10
 r1(config-route-map)# exit
 ```
 
-Une route-map `permit` sans `match` laisse tout passer. Elle est **obligatoire** en eBGP sous FRR : depuis la version 7.4, FRR applique la RFC 8212. Sans politique, la session monte mais r1 n'accepte ni n'annonce aucun préfixe, et `show bgp summary` affiche `(Policy)`.
+Une route-map `permit` sans `match` laisse tout passer. Elle est **obligatoire** en eBGP sous FRR : depuis la version 7.4, FRR applique la RFC 8212. Sans politique, la session monte mais r1 n'accepte ni n'annonce aucun préfixe, et `show bgp summary` affiche `(Policy)`. Pour supprimer ce comportement (en labo) : `no bgp ebgp-requires-policy`.
 
 ## Processus BGP et voisins
 ```
