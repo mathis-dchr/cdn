@@ -17,6 +17,7 @@ r1(config)# ip forwarding
 r1(config)# interface <interface-name>
 r1(config-if)# description vers <router-name>:<interface-name>
 r1(config-if)# ip address <IP-address>/24
+r1(config-if)# no shutdown
 r1(config-if)# exit
 ```
 

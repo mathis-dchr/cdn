@@ -1,0 +1,25 @@
+frr version 10.2.1_git
+frr defaults traditional
+hostname r2-fr
+no ipv6 forwarding
+!
+interface eth1
+ description vers r1:eth2
+ ip address 20.10.1.2/24
+exit
+!
+interface eth2
+ description vers cdn-fr:eth1
+ ip address 20.20.1.1/24
+exit
+!
+interface eth3
+ description vers r2-ca:eth4
+ ip address 10.20.3.1/24
+exit
+!
+interface eth4
+ description vers r2-jp:eth4
+ ip address 20.20.3.1/24
+exit
+!
