@@ -2,15 +2,20 @@ import json
 import os
 from collections import OrderedDict
 
-CHEMIN_INDEX = "/cache/index.json"
-CHEMIN_CACHE = "/cache/data"
 TAILLE_CACHE = 256 * 1024 * 1024
+
+# Chemin pour MAC car pas possible d'utiliser /cache sur MAC
+CACHE_DIR = os.environ.get("CACHE_DIR", "/cache")
+CHEMIN_INDEX = os.path.join(CACHE_DIR, "index.json")
+CHEMIN_CACHE = os.path.join(CACHE_DIR, "data")
 
 class Cache:
     """
     Gère le cache et les index
     """
     def __init__(self):
+        # Si le dossier cache n'existe pas, on le créée:
+        os.makedirs(CHEMIN_CACHE, exist_ok=True)
         # Chargement (premier lancement ou index corrompu : cache vide)
         try:
             with open(CHEMIN_INDEX) as f:
@@ -49,6 +54,9 @@ class Cache:
         """
         Ajoute un nouveau contenu
         """
+        if nom in self.cache:   # remplacement : on retire l'ancienne version d'abord
+            self.remove(nom)
+
         # On enregistre pas dans le cache si la taille est trop grande
         if taille <= TAILLE_CACHE:
             # On libère la place nécessaire pour le nouveau contenu
@@ -115,3 +123,23 @@ class Cache:
         # Mise à jour de l'index
         self.hit(nom)
         return contenu
+
+    def get_tag(self, nom):
+        """
+        Renvoie le tag d'un contenu en cache, ou None
+        """
+        meta = self.cache.get(nom)
+        return meta["tag"] if meta else None
+
+    def remove(self, nom):
+        """
+        Retire un contenu du cache (disque + index)
+        """
+        meta = self.cache.pop(nom, None)
+        if meta:
+            self.used -= meta["size"]
+            try:
+                os.remove(meta["path"])
+            except FileNotFoundError:
+                pass
+            self.save()

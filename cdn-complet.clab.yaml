@@ -1,0 +1,99 @@
+name: cdn-complet
+
+topology:
+  nodes:
+    u1-jp:
+      kind: linux
+      image: alpine:latest
+      ports:
+        - 1003:8888
+      exec:
+        - ip addr add 29.40.2.1/24 dev eth1
+        - >-
+          sh -c 'apk add --no-cache tinyproxy && printf "Port 8888\nListen
+          0.0.0.0\nAllow 0.0.0.0/0\nTimeout 600\nLogLevel Info\n" >
+          /etc/tinyproxy/tinyproxy.conf && tinyproxy -c
+          /etc/tinyproxy/tinyproxy.conf'
+
+    br-cdn:
+      kind: bridge # doit exister sur l'hôte
+
+    s1:
+      kind: linux
+      image: ghcr.io/mathis-dchr/cdn:latest
+      binds:
+        - ./surrogate/code:/code:ro
+        - ./surrogate/cache/__clabNodeName__:/cache
+      env:
+        TYPE: surrogate
+        ORIGIN_URL: http://28.40.2.2:80
+      exec:
+        - ip addr add 30.40.2.1/24 dev eth1   # cluster (adresse principale)
+        - ip addr add 28.40.2.11/24 dev eth1  # accès à l'origin
+        - ip addr add 29.40.2.2/24 dev eth2   # côté u1-jp
+        - sh -c 'apt-get update && apt-get install -y arp-scan'
+
+    s2:
+      kind: linux
+      image: ghcr.io/mathis-dchr/cdn:latest
+      binds:
+        - ./surrogate/code:/code:ro
+        - ./surrogate/cache/__clabNodeName__:/cache
+      env:
+        TYPE: surrogate
+        ORIGIN_URL: http://28.40.2.2:80
+      exec:
+        - ip addr add 30.40.2.2/24 dev eth1
+        - ip addr add 28.40.2.12/24 dev eth1
+        - sh -c 'apt-get update && apt-get install -y arp-scan'
+
+    s3:
+      kind: linux
+      image: ghcr.io/mathis-dchr/cdn:latest
+      binds:
+        - ./surrogate/code:/code:ro
+        - ./surrogate/cache/__clabNodeName__:/cache
+      env:
+        TYPE: surrogate
+        ORIGIN_URL: http://28.40.2.2:80
+      exec:
+        - ip addr add 30.40.2.3/24 dev eth1
+        - ip addr add 28.40.2.13/24 dev eth1
+        - sh -c 'apt-get update && apt-get install -y arp-scan'
+
+    origin:
+      kind: linux
+      image: ghcr.io/mathis-dchr/cdn:latest
+      binds:
+        - ./surrogate/code:/code:ro
+        - ./origin/files:/files
+      env:
+        TYPE: origin
+        FILES_DIR: /files
+      exec:
+        - ip addr add 28.40.2.2/24 dev eth1
+        - ip addr add 27.40.2.2/24 dev eth2
+        - sh -c 'apt-get update && apt-get install -y arp-scan'
+
+    pc1:
+      kind: linux
+      image: ghcr.io/mathis-dchr/cdn:latest
+      binds:
+      - ./content/files:/files
+      ports:
+        - 1004:8888
+      exec:
+        - ip addr add 27.40.2.1/24 dev eth1
+        - >-
+          sh -c 'apk add --no-cache tinyproxy && printf "Port 8888\nListen
+          0.0.0.0\nAllow 0.0.0.0/0\nTimeout 600\nLogLevel Info\n" >
+          /etc/tinyproxy/tinyproxy.conf && tinyproxy -c
+          /etc/tinyproxy/tinyproxy.conf'
+
+  links:
+    - endpoints: ["u1-jp:eth1", "s1:eth2"]       # 29.40.2.0/24
+    - endpoints: ["s1:eth1", "br-cdn:eth1"]
+    - endpoints: ["s2:eth1", "br-cdn:eth2"]
+    - endpoints: ["s3:eth1", "br-cdn:eth3"]
+    - endpoints: ["origin:eth1", "br-cdn:eth4"]  # 28.40.2.0/24
+    - endpoints: ["pc1:eth1", "origin:eth2"]     # 27.40.2.0/24
