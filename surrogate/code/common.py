@@ -1,9 +1,9 @@
-import os
+"""
+Fonctions communes aux handlers du surrogate et de l'origin
+"""
+
 from http.server import  SimpleHTTPRequestHandler
 
-TYPE = os.environ.get("TYPE", "surrogate")
-PORT = int(os.environ.get("PORT", 80))
-DOSSIER = os.path.dirname(os.path.abspath(__file__))
 
 class BaseHandler(SimpleHTTPRequestHandler):
     def _send_content(self, type_mime, content):
@@ -20,7 +20,6 @@ class BaseHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(content)
 
-    
     def send_error(self, code, message=None, explain=None):
         """
         Envoie une image d'erreur

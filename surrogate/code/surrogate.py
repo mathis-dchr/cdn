@@ -1,3 +1,7 @@
+"""
+Handler du surrogate
+"""
+
 import mimetypes
 from cache import Cache
 from urllib.parse import unquote, quote # Gére rles caractères spéciaux au format URL

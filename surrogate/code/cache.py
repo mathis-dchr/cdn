@@ -1,11 +1,17 @@
+"""
+Gestion du cache sur les surrogates
+"""
+
 import json
 import os
 from collections import OrderedDict
 
+# Variables d'environnement
+TAILLE_CACHE = int(os.environ.get("CACHE_DIR", 256 * 1024 * 1024))
 TAILLE_CACHE = 256 * 1024 * 1024
-
-# Chemin pour MAC car pas possible d'utiliser /cache sur MAC
 CACHE_DIR = os.environ.get("CACHE_DIR", "/cache")
+
+# Constantes stockant les chemins
 CHEMIN_INDEX = os.path.join(CACHE_DIR, "index.json")
 CHEMIN_CACHE = os.path.join(CACHE_DIR, "data")
 
@@ -53,6 +59,12 @@ class Cache:
     def add(self, nom, taille, tag, contenu):
         """
         Ajoute un nouveau contenu
+
+        Parameters
+            nom: nom du contenu à ajouter
+            taille: taille du contenu à ajouter
+            tag: tag du contenu à ajouter
+            contenu: le contenu
         """
         if nom in self.cache:   # remplacement : on retire l'ancienne version d'abord
             self.remove(nom)
@@ -73,10 +85,13 @@ class Cache:
             
             self.save()
             
-
     def delete(self, taille_necessaire):
         """
         Suppression avec size aware
+
+        Parameters
+            taille_necessaire: taille qui doit être disponible sur le
+            cache
         """
         while self.used + taille_necessaire > TAILLE_CACHE:
             _, meta = self.cache.popitem(last=False)
@@ -89,6 +104,9 @@ class Cache:
     def hit(self, nom):
         """
         LRU, lorsqu'un fichier est demandé, il repasse à la fin
+
+        Parameters
+            nom: nom du contenu demandé
         """
         self.cache.move_to_end(nom)
         self.save()
@@ -96,6 +114,11 @@ class Cache:
     def new_tag(self, nom, new_tag, new_size):
         """
         Met à jour le tag en cas de maj du contenu
+
+        Parameters
+            nom: nom du contenu
+            new_tag: tag du contenu à jour
+            new_size: taille du contenu à jour
         """
         self.cache[nom]["tag"] = new_tag
         self.cache[nom]["size"] = new_size
@@ -104,6 +127,12 @@ class Cache:
     def get(self, nom):
         """
         Renvoie le contenu en mettant à jour l'index
+
+        Parameters
+            nom: nom du contenu à renvoyer
+
+        Return
+            Retourn le contenu demandé
         """
         # Récupération des métadonnées
         meta = self.cache.get(nom)
@@ -127,13 +156,26 @@ class Cache:
     def get_tag(self, nom):
         """
         Renvoie le tag d'un contenu en cache, ou None
+
+        Parameters
+            nom: nom du contenu
+
+        Return
+            Le tag du contenu si trouvé
+            None sinon
         """
         meta = self.cache.get(nom)
-        return meta["tag"] if meta else None
+        if meta:
+            return meta["tag"]
+        else:
+            return None
 
     def remove(self, nom):
         """
         Retire un contenu du cache (disque + index)
+
+        Parameters
+            nom: nom du contenu
         """
         meta = self.cache.pop(nom, None)
         if meta:
