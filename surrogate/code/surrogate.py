@@ -8,6 +8,7 @@ from urllib.parse import unquote, quote # Gére rles caractères spéciaux au fo
 import urllib.request # Pour faire une requête HTTP (surrogate devient un client de l'origin)
 import urllib.error # Pour catch les error, origin éteint, 404..
 import os
+import traceback
 
 from common import BaseHandler
 from cache import Cache
@@ -23,6 +24,13 @@ class SurrogateHandler(BaseHandler):
         """
         Envoie le contenu demandé à l'utilisateur si trouvé
         """
+        try:
+            self._handle_get()
+        except Exception:
+            traceback.print_exc()
+            raise
+
+    def _handle_get(self):
         # Requete de la part d'un surrogate
         if self.path.startswith("/cluster"):
             # On essaye de récupérer le contenu sur le cache

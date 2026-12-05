@@ -7,9 +7,8 @@ import os
 from collections import OrderedDict
 
 # Variables d'environnement
-TAILLE_CACHE = int(os.environ.get("CACHE_DIR", 256 * 1024 * 1024))
-TAILLE_CACHE = 256 * 1024 * 1024
-CACHE_DIR = os.environ.get("CACHE_DIR", "/cache")
+TAILLE_CACHE = int(os.environ.get("CACHE_SIZE", 256 * 1024 * 1024))
+CACHE_DIR = os.environ.get("CACHE_DIR", "/files")
 
 # Constantes stockant les chemins
 CHEMIN_INDEX = os.path.join(CACHE_DIR, "index.json")
