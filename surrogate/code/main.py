@@ -7,7 +7,7 @@ import os
 from http.server import HTTPServer
 
 from origin import OriginHandler
-from surrogate import SurrogateHandler
+from surrogate import SurrogateHandler, warm
 
 TYPE = os.environ.get("TYPE", "surrogate")
 PORT = int(os.environ.get("PORT", 80))
@@ -16,6 +16,7 @@ if TYPE == "origin":
     handler = OriginHandler
 elif TYPE == "surrogate":
     handler = SurrogateHandler
+    warm()  # Préchauffe avant d'accepter des requêtes
 else:
     raise Exception("Type de serveur pas connu")
     

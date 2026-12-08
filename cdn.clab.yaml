@@ -94,6 +94,8 @@ topology:
         TYPE: surrogate
         ORIGIN_URL: http://20.40.1.2:80
         CACHE_DIR: /files
+        CACHE_SIZE: "104857600" # 100 Mo
+        WARM_FILES: "jeu_commun2.bin, jeu_commun1.bin, jeu_connu.bin"
       exec:
         - sh -c 'apt-get update && apt-get install -y arp-scan'
         - ip addr add 10.40.2.2/24 dev eth1

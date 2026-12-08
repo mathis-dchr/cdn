@@ -8,3 +8,7 @@ clab*/
 
 # Cache
 */cache/*
+
+# Surrogate files, d'exemple pour le warmup
+surrogate/files/s*-*/
+surrogate/files/origin/*.bin
