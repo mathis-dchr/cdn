@@ -6,5 +6,7 @@ clab*/
 *.drawio.bkp
 .*.drawio.bkp
 
-# Cache
-*/cache/*
+# Variables d'environnement
+.env
+.env.*
+!.env.example

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import urllib.request # Pour faire une requête HTTP (surrogate devient un client de l'origin)
 import urllib.error # Pour catch les error, origin éteint, 404..
@@ -6,12 +7,14 @@ import urllib.error # Pour catch les error, origin éteint, 404..
 
 # Opti : faire du multi-threading =>
 
+CLUSTER_IFACE = os.environ.get("CLUSTER_IFACE", "eth1")
+
 
 def lister_surrogate():
     """
     Retourne les addresses de tous les surrogates du cluster
     """
-    return subprocess.run(["arp-scan", "-I", "eth1", "-l", "-x", "-q"], capture_output=True, text=True).stdout.split()[0::2]
+    return subprocess.run(["arp-scan", "-I", CLUSTER_IFACE, "-l", "-x", "-q"], capture_output=True, text=True).stdout.split()[0::2]
 
 def ask_surrogate(address, content_name):
     """

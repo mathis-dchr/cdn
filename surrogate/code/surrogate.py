@@ -87,14 +87,14 @@ class SurrogateHandler(BaseHandler):
                     else:                       # origin injoignable : on sert l'ancienne copie
                         etat = "STALE"
 
-                    # On renvoie le contenu au client, avec un header qui dit HIT ou MISS
-                    type_mime = mimetypes.guess_type(content_name)[0] or "application/octet-stream" # Trouve le type tout seul
-                    self.send_response(200)
-                    self.send_header("Content-Type", type_mime)
-                    self.send_header("Content-Length", str(len(contenu)))
-                    self.send_header("X-Cache", etat)
-                    self.end_headers()
-                    self.wfile.write(contenu) # Renvoie le contenu au user
+                # On renvoie le contenu au client, avec un header qui dit HIT ou MISS
+                type_mime = mimetypes.guess_type(content_name)[0] or "application/octet-stream" # Trouve le type tout seul
+                self.send_response(200)
+                self.send_header("Content-Type", type_mime)
+                self.send_header("Content-Length", str(len(contenu)))
+                self.send_header("X-Cache", etat)
+                self.end_headers()
+                self.wfile.write(contenu) # Renvoie le contenu au user
 
             else: # Contenu présent dans le cache
                 # Trouve le type tout seul
