@@ -10,3 +10,9 @@ clab*/
 .env
 .env.*
 !.env.example
+
+# Contenu de démonstration
+demo/
+
+# Données des conteneurs (origin et caches)
+surrogate/files/
