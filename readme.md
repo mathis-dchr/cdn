@@ -1,7 +1,7 @@
 # CDN
 
 ## Contenu de démonstration
-Les fichiers de test se placent dans `demo/`, sans sous-dossier. Ce dossier n'est pas versionné : le créer avec `mkdir -p demo` si besoin.
+Les fichiers de test se placent dans `demo/`, sans sous-dossier. Le contenu de ce dossier n'est pas versionné.
 
 Charger le contenu de `demo/` sur l'origin (lab déployé) :
 ```bash

@@ -12,7 +12,9 @@ clab*/
 !.env.example
 
 # Contenu de démonstration
-demo/
+demo/*
+!demo/.gitkeep
 
 # Données des conteneurs (origin et caches)
-surrogate/files/
+surrogate/files/*/*
+!surrogate/files/*/.gitkeep
