@@ -31,95 +31,74 @@ class SurrogateHandler(BaseHandler):
 
     def _handle_get(self):
         # Requete de la part d'un surrogate
-        if self.path.startswith("/cluster"):
-            # On essaye de récupérer le contenu sur le cache
-            contenu = cache.get(self.path[9:]) # [9:] on enlève '/cluster/' du chemin
+        if self.path.startswith("/cluster/"):
+            content_name = self.path[len("/cluster/"):]
+            contenu = cache.get(content_name)
             if contenu is None: # Contenu non trouvé sur le cluster
-                self.send_error(404)
-            else:
-                # Trouve le type tout seul
-                type_mime = mimetypes.guess_type(self.path[9:])[0] or "application/octet-stream"
-
-                # Renvoie le contenu au user
-                self._send_content(type_mime, contenu)
+                return self.send_error(404)
+            type_mime = mimetypes.guess_type(content_name)[0] or "application/octet-stream"
+            # L'ETag permet au surrogate demandeur de revalider sa copie (304) sans la retélécharger.
+            return self._send_content(type_mime, contenu, {"ETag": f'"{cache.get_tag(content_name)}"'})
 
         # Requete de la part d'un user
-        else:
-            content_name = self.path[1:] # [1:] pour enlever le premier slash
-            # On récupère le contenu
-            contenu = cache.get(content_name)
+        content_name = self.path[1:] # [1:] pour enlever le premier slash
+        contenu = cache.get(content_name)
+        tag = cache.get_tag(content_name)
 
-            # Si non présent dans le cache, on cherche dans le cluster
+        # Si non présent dans le cache, on cherche dans le cluster
+        if contenu is None:
+            contenu, tag = self._fetch_from_cluster(content_name)
+
+            # Contenu pas dans le cluster, on va chercher dans l'origin
             if contenu is None:
-                all_surrogate = cluster.lister_surrogate()
-                i = 0
-                while contenu is None and i < len(all_surrogate):
-                    contenu, tag = cluster.ask_surrogate(all_surrogate[i], content_name)
-                    i += 1
-
-                # Contenu pas dans le cluster, on va chercher dans l'origin
-                if contenu is None:
-                    etat = "MISS"
-                    contenu, tag = self.fetch_from_origin(content_name)
-                    if contenu is None: # L'origin non plus, ou il est éteint -> 404
-                        return self.send_error(404)
-                    # Rangé dans le cache pour la prochaine fois
-                    cache.add(content_name, len(contenu), tag, contenu)
-                
-                else: # Contenu trouvé dans le cluster
-                    taille = len(contenu)
-                    # On rajoute le contenu dans le cache
-                    cache.add(content_name, taille, tag, contenu)
-                    # Trouve le type tout seul
-                    type_mime = mimetypes.guess_type(content_name)[0] or "application/octet-stream"
-
-                    statut, nouveau, nouveau_tag = self.revalidate_with_origin(content_name, cache.get_tag(content_name))
-                    if statut == "FRESH":       # 304 : notre copie est à jour
-                        etat = "HIT"
-                    elif statut == "UPDATED":   # 200 : nouvelle version, on remplace
-                        etat = "UPDATED"
-                        contenu = nouveau
-                        cache.add(content_name, len(contenu), nouveau_tag, contenu)
-                    elif statut == "GONE":      # 404 : supprimé sur l'origin
-                        cache.remove(content_name)
-                        return self.send_error(404)
-                    else:                       # origin injoignable : on sert l'ancienne copie
-                        etat = "STALE"
-
-                # On renvoie le contenu au client, avec un header qui dit HIT ou MISS
-                type_mime = mimetypes.guess_type(content_name)[0] or "application/octet-stream" # Trouve le type tout seul
-                self.send_response(200)
-                self.send_header("Content-Type", type_mime)
-                self.send_header("Content-Length", str(len(contenu)))
-                self.send_header("X-Cache", etat)
-                self.end_headers()
-                self.wfile.write(contenu) # Renvoie le contenu au user
-
-            else: # Contenu présent dans le cache
-                # Trouve le type tout seul
-                type_mime = mimetypes.guess_type(self.path[1:])[0] or "application/octet-stream"
-
-                statut, nouveau, nouveau_tag = self.revalidate_with_origin(content_name, cache.get_tag(content_name))
-                if statut == "FRESH":       # 304 : notre copie est à jour
-                    etat = "HIT"
-                elif statut == "UPDATED":   # 200 : nouvelle version, on remplace
-                    etat = "UPDATED"
-                    contenu = nouveau
-                    cache.add(content_name, len(contenu), nouveau_tag, contenu)
-                elif statut == "GONE":      # 404 : supprimé sur l'origin
-                    cache.remove(content_name)
+                contenu, tag = self.fetch_from_origin(content_name)
+                if contenu is None: # L'origin non plus, ou il est éteint -> 404
                     return self.send_error(404)
-                else:                       # origin injoignable : on sert l'ancienne copie
-                    etat = "STALE"
+                cache.add(content_name, len(contenu), tag, contenu)
+                return self._send_to_client(content_name, contenu, "MISS")
 
-                # On renvoie le contenu au client, avec un header qui dit HIT ou MISS
-                type_mime = mimetypes.guess_type(content_name)[0] or "application/octet-stream" # Trouve le type tout seul
-                self.send_response(200)
-                self.send_header("Content-Type", type_mime)
-                self.send_header("Content-Length", str(len(contenu)))
-                self.send_header("X-Cache", etat)
-                self.end_headers()
-                self.wfile.write(contenu) # Renvoie le contenu au user
+            cache.add(content_name, len(contenu), tag, contenu)
+
+        self._revalidate_and_send(content_name, contenu, tag)
+
+    def _fetch_from_cluster(self, content_name):
+        """
+        Demande le contenu aux autres surrogates du cluster, un par un
+
+        Return:
+            Si un surrogate a le contenu: (contenu, tag)
+            Sinon: (None, None)
+        """
+        for address in cluster.lister_surrogate():
+            contenu, tag = cluster.ask_surrogate(address, content_name)
+            if contenu is not None:
+                return contenu, tag
+        return None, None
+
+    def _revalidate_and_send(self, content_name, contenu, tag):
+        """
+        Revalide une copie en cache auprès de l'origin, puis l'envoie au client
+        """
+        statut, nouveau, nouveau_tag = self.revalidate_with_origin(content_name, tag)
+        if statut == "FRESH":       # 304 : notre copie est à jour
+            etat = "HIT"
+        elif statut == "UPDATED":   # 200 : nouvelle version, on remplace
+            etat = "UPDATED"
+            contenu = nouveau
+            cache.add(content_name, len(contenu), nouveau_tag, contenu)
+        elif statut == "GONE":      # 404 : supprimé sur l'origin
+            cache.remove(content_name)
+            return self.send_error(404)
+        else:                       # origin injoignable : on sert l'ancienne copie
+            etat = "STALE"
+        self._send_to_client(content_name, contenu, etat)
+
+    def _send_to_client(self, content_name, contenu, etat):
+        """
+        Envoie le contenu au client, avec l'en-tête X-Cache (HIT, MISS, UPDATED ou STALE)
+        """
+        type_mime = mimetypes.guess_type(content_name)[0] or "application/octet-stream"
+        self._send_content(type_mime, contenu, {"X-Cache": etat})
 
     def fetch_from_origin(self, nom):
         """

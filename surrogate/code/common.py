@@ -12,19 +12,22 @@ class BaseHandler(SimpleHTTPRequestHandler):
         """
         self.send_error(405)
 
-    def _send_content(self, type_mime, content):
-            """
-            Renvoie le contenu à l'utilisateur
-            
-            Parameters:
-                type_mime: type du contenu envoyé à l'utilisateur
-                content: Contenu qui va être envoyé à l'utilsateur
-            """
-            self.send_response(200)
-            self.send_header("Content-Type", type_mime)
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
+    def _send_content(self, type_mime, content, headers=None):
+        """
+        Renvoie le contenu à l'utilisateur
+
+        Parameters:
+            type_mime: type du contenu envoyé à l'utilisateur
+            content: Contenu qui va être envoyé à l'utilsateur
+            headers: en-têtes supplémentaires (dictionnaire), facultatif
+        """
+        self.send_response(200)
+        self.send_header("Content-Type", type_mime)
+        self.send_header("Content-Length", str(len(content)))
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(content)
 
     def send_error(self, code, message=None, explain=None):
         """
