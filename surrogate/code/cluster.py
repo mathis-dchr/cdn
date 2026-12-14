@@ -1,5 +1,6 @@
 import os
 import subprocess
+from urllib.parse import quote
 import urllib.request # Pour faire une requête HTTP (surrogate devient un client de l'origin)
 import urllib.error # Pour catch les error, origin éteint, 404..
 
@@ -27,7 +28,7 @@ def ask_surrogate(address, content_name):
         Sinon : (None, None)
     """
     try:
-        with urllib.request.urlopen(f"http://{address}/cluster/{content_name}", timeout=10) as rep:
+        with urllib.request.urlopen(f"http://{address}/cluster/{quote(content_name)}", timeout=10) as rep:
             contenu = rep.read()
             tag = rep.headers.get("ETag", "").strip('"')
             return contenu, tag

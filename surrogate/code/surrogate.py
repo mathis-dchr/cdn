@@ -3,7 +3,7 @@ Handler du surrogate
 """
 
 import mimetypes
-from urllib.parse import quote # Gère les caractères spéciaux au format URL
+from urllib.parse import quote, unquote # Gère les caractères spéciaux au format URL
 import urllib.request # Pour faire une requête HTTP (surrogate devient un client de l'origin)
 import urllib.error # Pour catch les error, origin éteint, 404..
 import os
@@ -32,7 +32,7 @@ class SurrogateHandler(BaseHandler):
     def _handle_get(self):
         # Requete de la part d'un surrogate
         if self.path.startswith("/cluster/"):
-            content_name = self.path[len("/cluster/"):]
+            content_name = self._content_name("/cluster/")
             contenu = cache.get(content_name)
             if contenu is None: # Contenu non trouvé sur le cluster
                 return self.send_error(404)
@@ -41,7 +41,10 @@ class SurrogateHandler(BaseHandler):
             return self._send_content(type_mime, contenu, {"ETag": f'"{cache.get_tag(content_name)}"'})
 
         # Requete de la part d'un user
-        content_name = self.path[1:] # [1:] pour enlever le premier slash
+        content_name = self._content_name("/")
+        # Pas de sous-dossier : le cache range chaque contenu à plat dans data/
+        if content_name == "" or "/" in content_name:
+            return self.send_error(404)
         contenu = cache.get(content_name)
         tag = cache.get_tag(content_name)
 
@@ -60,6 +63,12 @@ class SurrogateHandler(BaseHandler):
             cache.add(content_name, len(contenu), tag, contenu)
 
         self._revalidate_and_send(content_name, contenu, tag)
+
+    def _content_name(self, prefix):
+        """
+        Extrait le nom du contenu de l'URL : décodé, sans paramètres, sans le préfixe
+        """
+        return unquote(self.path.split("?")[0])[len(prefix):]
 
     def _fetch_from_cluster(self, content_name):
         """

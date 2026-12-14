@@ -184,13 +184,12 @@ docker logs --tail 1 clab-cdn-origin # "GET /jeu_connu.bin" 304 : revalidation, 
 
 ### 5. Fichier absent du cache local mais présent dans le cluster
 ```bash
-docker exec clab-cdn-s3-ca curl -s -o /dev/null http://localhost/jeu_ancien.bin   # chargé dans s1-ca uniquement
+docker exec clab-cdn-s3-ca curl -s -o /dev/null http://localhost/jeu_ancien.bin   # chargé dans s3-ca uniquement
 ./test.sh request jeu_ancien.bin   
 ./test.sh request jeu_ancien.bin                      # X-Cache: HIT
-docker logs clab-cdn-s3-ca 2>&1 | grep /cluster/      # "GET /cluster/jeu_ancien.bin" 200 : s1-ca a fourni le fichier
+docker logs clab-cdn-s3-ca 2>&1 | grep /cluster/      # "GET /cluster/jeu_ancien.bin" 200 : s3-ca a fourni le fichier
 ./test.sh cache                                       # le fichier est maintenant sur deux surrogates
 ```
-Si nginx envoie la requête directement à `s1-ca`, aucune ligne `/cluster/` n'apparaît. Il faut alors refaire le test en chargeant `jeu_rare.bin` dans `s2-ca`.
 
 ### 6. Nouveau contenu sur l'origin
 ```bash
