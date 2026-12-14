@@ -73,6 +73,16 @@ Images utilisées :
 | `nginx:alpine` | load balancers |
 | `alpine:latest` | utilisateurs et switches |
 
+L'image `ghcr.io/mathis-dchr/cdn` est reconstruite par GitHub Actions à chaque modification de `surrogate/Dockerfile` ou de `requirements.txt` sur `main`. Le nom de l'utilisateur GitHub et celui du dépôt doivent être en minuscules (kebab-case de préférence) : ghcr refuse les majuscules dans le nom d'une image.
+
+### Construire l'image en local
+Depuis la racine du projet :
+```bash
+docker build -t cdn:local surrogate/
+docker images cdn:local   # vérifie que l'image existe
+```
+Pour l'utiliser, remplacer `ghcr.io/mathis-dchr/cdn:latest` par `cdn:local` dans `cdn.clab.yaml` (origin et surrogates), puis redéployer.
+
 ### Déployer le lab
 Depuis la racine du projet :
 ```bash
@@ -83,12 +93,30 @@ Pour vérifier que les nœuds tournent et que les sessions BGP sont établies :
 sudo containerlab inspect -t cdn.clab.yaml
 docker exec clab-cdn-isp-ca vtysh -c "show bgp summary"
 ```
+En cas de conflit avec des réseaux Docker orphelins :
+```bash
+sudo docker network prune -f
+```
 Une fois le lab déployé, préparer la démonstration avec `./demo.sh start`.
 
 ### Redéployer ou arrêter le lab
 ```bash
 sudo containerlab deploy -t cdn.clab.yaml --reconfigure   # après une modification de cdn.clab.yaml
-sudo containerlab destroy -t cdn.clab.yaml --cleanup      # arrête et supprime le lab
+sudo containerlab destroy -t cdn.clab.yaml                # supprime les conteneurs et les liens, garde clab-cdn/
+sudo containerlab destroy -t cdn.clab.yaml --cleanup      # supprime aussi clab-cdn/
+```
+`clab-cdn/` contient les fichiers générés par containerlab (inventaire, clés SSH). Les configurations FRR (`router/configs/`) et les caches (`surrogate/files/`) sont montés depuis le dépôt : ils sont conservés dans les deux cas.
+
+### Accéder à un nœud
+```bash
+docker exec -it clab-cdn-<noeud> sh       # shell, par exemple clab-cdn-s1-ca
+docker exec -it clab-cdn-<noeud> vtysh    # configuration d'un routeur FRR
+```
+`eth0` est réservée par Docker et containerlab au réseau de management. Les interfaces du lab commencent à `eth1`.
+
+Après un `write memory`, FRR réécrit `frr.conf` avec son propre compte et des droits stricts (souvent `0600`). Pour lire ou modifier les configurations depuis l'hôte, à la racine du dépôt :
+```bash
+sudo chown -R $USER:$USER router/configs/
 ```
 
 ## Accès client depuis le navigateur (ZeroOmega)
