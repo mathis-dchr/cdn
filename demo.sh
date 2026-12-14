@@ -1,6 +1,6 @@
 #!/bin/sh
 # Démonstration du warm cache : préparation complète ou remise à zéro.
-# Utilisation : ./demo.sh [demo|reset]
+# Utilisation : ./demo.sh [start|reset]
 set -e
 cd "$(dirname "$0")"
 

@@ -18,3 +18,7 @@ demo/*
 # Données des conteneurs (origin et caches)
 surrogate/files/*/*
 !surrogate/files/*/.gitkeep
+
+# Fichiers générés par Docker et FRR dans les configs des routeurs
+router/configs/*/daemons
+router/configs/*/frr.conf.sav

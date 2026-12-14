@@ -19,16 +19,5 @@
 
 Les requêtes vers l'origin ne doivent jamais partir de l'adresse anycast 10.0.0.1 : la réponse pourrait revenir sur un autre site.
 
-# Tester notre code
-- Déployer depuis la racine du projet : `sudo containerlab deploy -t cdn.clab.yaml`
-
-## Vision utilisateur
-- Proxy HTTP dans le navigateur : localhost, port 1001 (u1-ca), 1002 (u2-ca), 1003 (u1-jp) ou 1004 (u2-jp)
-- Avec curl, utiliser 127.0.0.1 et non localhost (tinyproxy n'écoute qu'en IPv4) : `curl -i -x http://127.0.0.1:1003 http://10.0.0.1/<contenu>`
-- Faire des requêtes de la forme : http://10.0.0.1/<contenu>
-- L'en-tête X-Cache indique HIT, MISS, UPDATED ou STALE
-
-## Vision producteur de contenu
-- Les fichiers de l'origin sont dans `surrogate/files/origin/` sur l'hôte, sans sous-dossier
-- Pour ajouter du contenu : `docker exec -i clab-cdn-origin curl -i -X PUT --data-binary @- http://localhost/<contenu> < <fichier>`
-- Pour mettre à jour : `docker exec -i clab-cdn-origin curl -i -X POST --data-binary @- http://localhost/<contenu> < <fichier>`
+# Déploiement et tests
+Voir le `readme.md` à la racine du projet.

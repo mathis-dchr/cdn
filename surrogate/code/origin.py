@@ -6,7 +6,7 @@ TODO:
 
 import os, hashlib
 import mimetypes
-from urllib.parse import unquote, quote # Gére rles caractères spéciaux au format URL
+from urllib.parse import unquote # Gère les caractères spéciaux au format URL
 
 from common import BaseHandler
 
@@ -108,7 +108,7 @@ class OriginHandler(BaseHandler):
             f.write(contenu)
         os.replace(tmp, chemin) # Pour renomer en supprimant le ".tmp" d'un coup une fois le fichier tout écrit
 
-        tag = hashlib.sha256(contenu).hexdigest() # Calcule nouveau Etag, todo check le nom lors du merge
+        tag = hashlib.sha256(contenu).hexdigest() # Calcule nouveau Etag
 
         self.send_response(code) # Status 201 ou 200
         self.send_header("ETag", f'"{tag}"')

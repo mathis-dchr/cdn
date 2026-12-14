@@ -5,8 +5,6 @@ import urllib.error # Pour catch les error, origin éteint, 404..
 
 # Nécessite l'installation d'arp-scan dans l'image des serveurs
 
-# Opti : faire du multi-threading =>
-
 CLUSTER_IFACE = os.environ.get("CLUSTER_IFACE", "eth1")
 
 
@@ -19,12 +17,14 @@ def lister_surrogate():
 def ask_surrogate(address, content_name):
     """
     Demande le contenu à un surrogate du cluster à l'adresse {address}
-    Le stocke dans le cache si possible
-    - Parametres :
-    -- address (string): address of the surrogate to reach
-    - Return:
-    -- if content Found, return a tuple <True, the content, the tag of the content>
-    -- else, return a tuple <False, None, None>
+
+    Parameters:
+        address: adresse du surrogate à interroger
+        content_name: nom du contenu demandé
+
+    Return:
+        Si le surrogate a le contenu : (contenu, tag)
+        Sinon : (None, None)
     """
     try:
         with urllib.request.urlopen(f"http://{address}/cluster/{content_name}", timeout=10) as rep:

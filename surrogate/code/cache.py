@@ -110,19 +110,6 @@ class Cache:
         self.cache.move_to_end(nom)
         self.save()
 
-    def new_tag(self, nom, new_tag, new_size):
-        """
-        Met à jour le tag en cas de maj du contenu
-
-        Parameters
-            nom: nom du contenu
-            new_tag: tag du contenu à jour
-            new_size: taille du contenu à jour
-        """
-        self.cache[nom]["tag"] = new_tag
-        self.cache[nom]["size"] = new_size
-        self.save()
-
     def get(self, nom):
         """
         Renvoie le contenu en mettant à jour l'index

@@ -3,8 +3,7 @@ Handler du surrogate
 """
 
 import mimetypes
-from cache import Cache
-from urllib.parse import unquote, quote # Gére rles caractères spéciaux au format URL
+from urllib.parse import quote # Gère les caractères spéciaux au format URL
 import urllib.request # Pour faire une requête HTTP (surrogate devient un client de l'origin)
 import urllib.error # Pour catch les error, origin éteint, 404..
 import os

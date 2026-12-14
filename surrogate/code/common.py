@@ -26,7 +26,7 @@ class BaseHandler(SimpleHTTPRequestHandler):
         """
         if code == 404:
             try:
-                with open("404PasImage.png", "rb") as f:  # relatif à www grâce au os.chdir
+                with open("404PasImage.png", "rb") as f:  # relatif au WORKDIR /code de l'image
                     data = f.read()
             except OSError:
                 return super().send_error(code, message, explain)  # image absente : 404 classique
