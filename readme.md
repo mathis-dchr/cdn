@@ -150,7 +150,7 @@ Les tests se font lab déployé, après `./demo.sh start`, du point de vue de `u
   ./test.sh cache [site]                      # contenus en cache sur chaque surrogate, ca par défaut
   ```
 
-Ne pas utiliser `curl -I` : les surrogates ne gèrent pas les requêtes `HEAD`.
+Ne pas utiliser `curl -I` : les requêtes `HEAD` sont refusées (405).
 
 ### 1. Anycast BGP : chaque client va vers le site le plus proche
 ```bash
@@ -184,10 +184,10 @@ docker logs --tail 1 clab-cdn-origin # "GET /jeu_connu.bin" 304 : revalidation, 
 
 ### 5. Fichier absent du cache local mais présent dans le cluster
 ```bash
-docker exec clab-cdn-s1-ca curl -s -o /dev/null http://localhost/jeu_ancien.bin   # chargé dans s1-ca uniquement
+docker exec clab-cdn-s3-ca curl -s -o /dev/null http://localhost/jeu_ancien.bin   # chargé dans s1-ca uniquement
 ./test.sh request jeu_ancien.bin   
 ./test.sh request jeu_ancien.bin                      # X-Cache: HIT
-docker logs clab-cdn-s1-ca 2>&1 | grep /cluster/      # "GET /cluster/jeu_ancien.bin" 200 : s1-ca a fourni le fichier
+docker logs clab-cdn-s3-ca 2>&1 | grep /cluster/      # "GET /cluster/jeu_ancien.bin" 200 : s1-ca a fourni le fichier
 ./test.sh cache                                       # le fichier est maintenant sur deux surrogates
 ```
 Si nginx envoie la requête directement à `s1-ca`, aucune ligne `/cluster/` n'apparaît. Il faut alors refaire le test en chargeant `jeu_rare.bin` dans `s2-ca`.

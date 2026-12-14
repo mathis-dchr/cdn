@@ -6,6 +6,12 @@ from http.server import  SimpleHTTPRequestHandler
 
 
 class BaseHandler(SimpleHTTPRequestHandler):
+    def do_HEAD(self):
+        """
+        Refuse HEAD : sinon SimpleHTTPRequestHandler sert les fichiers du dossier /code
+        """
+        self.send_error(405)
+
     def _send_content(self, type_mime, content):
             """
             Renvoie le contenu à l'utilisateur
