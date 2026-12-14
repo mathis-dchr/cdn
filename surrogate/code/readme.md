@@ -1,8 +1,9 @@
 # Variables d'environnements
+
 ## Surrogate
 - TYPE: **surrogate**
 - PORT: port du surrogate (80 par défaut)
-- CACHE_SIZE: taille du cache en octets (256 Mo par défaut)
+- CACHE_SIZE: taille du cache en octets (256 Mo par défaut, 20 Mo dans la topologie cdn)
 - ORIGIN_URL: adresse URL de l'origin
 - CACHE_DIR: chemin où est stocké le cache
 - CLUSTER_IFACE: interface utilisée pour découvrir les autres surrogates du cluster (eth1 par défaut, eth2 dans la topologie cdn)

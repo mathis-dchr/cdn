@@ -93,6 +93,7 @@ topology:
         TYPE: surrogate
         ORIGIN_URL: http://20.40.1.2:80
         CACHE_DIR: /files
+        CACHE_SIZE: "20971520" # 20 Mo
         CLUSTER_IFACE: eth2
       exec:
         - sh -c 'apt-get update && apt-get install -y arp-scan'
