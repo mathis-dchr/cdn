@@ -7,6 +7,7 @@
 - ORIGIN_URL: adresse URL de l'origin
 - CACHE_DIR: chemin où est stocké le cache
 - CLUSTER_IFACE: interface utilisée pour découvrir les autres surrogates du cluster (eth1 par défaut, eth2 dans la topologie cdn)
+- CLUSTER_SCAN_TTL: durée en secondes pendant laquelle la liste des surrogates du cluster est réutilisée (60 par défaut)
 
 ## Origin
 - TYPE: **origin**
